@@ -8,7 +8,6 @@ class Scenario:
     """Stores one completed traffic calculation along with it's orginal data
     and name."""
     intersection_name: str
-    intersection_pattern: str
     north_south_traffic_volume: int
     east_west_traffic_volume: int
     cycle_length: float
@@ -25,7 +24,6 @@ class State:
     that multiple instances can be created and saved."""
     saved_scenarios: list[Scenario] = field(default_factory=list)
     current_intersection_name: str = ""
-    selected_pattern: str = "Two movement groups"
     current_north_south_volume: int = 0
     current_east_west_volume: int = 0
     current_cycle_length: float = 0.0
@@ -148,8 +146,9 @@ def index(state: State) -> Page:
     """
     return Page(state, [
         "Welcome to the Traffic Light Timing Calculator!",
-        "This website estimates traffic light time distribution "
-        "between two directions of movement.",
+        "\nThis website estimates traffic light time distribution "
+        "\nbetween two directions of movement.",
+        LineBreak(),
         Button("Start", "intersection_info")
     ])
 
@@ -175,24 +174,17 @@ def intersection_info(state: State) -> Page:
         Header("Intersection Information"),
         "Enter a name for your intersection:",
         TextBox("intersection_name"),
-        "Choose your intersection pattern:",
-        SelectBox(
-            "pattern",
-            ["Two movement groups"],
-            state.selected_pattern
-        ),
         Button("Continue", "save_intersection")
     ])
 
 assert_equal(isinstance(intersection_info(State()), Page), True)
-assert_equal(isinstance(intersection_info(State(selected_pattern="Two movement groups")), Page), True)
+assert_equal(isinstance(intersection_info(State()), Page), True)
 assert_equal(isinstance(intersection_info(State(current_intersection_name="Main Street")), Page), True)
 
 @route
 def save_intersection(
     state: State,
-    intersection_name: str,
-    pattern: str
+    intersection_name: str
 ) -> Page:
     """
     Saves the intersection name and patttern in the application state. It does this
@@ -209,15 +201,8 @@ def save_intersection(
     
     """
     state.current_intersection_name = intersection_name
-    state.selected_pattern = pattern
 
     return traffic_input(state)
-
-state = State()
-page = save_intersection(state, "Main Street", "Two movement groups")
-assert_equal(state.current_intersection_name, "Main Street")
-assert_equal(state.selected_pattern, "Two movement groups")
-assert_equal(isinstance(page, Page), True)
 
 @route
 def traffic_input(state: State) -> Page:
@@ -244,14 +229,14 @@ def traffic_input(state: State) -> Page:
             "number"
         ),
 
-        "/nEnter East/West vehicles per hour:",
+        "\nEnter East/West vehicles per hour:",
         TextBox(
             "east_west_volume",
             state.current_east_west_volume,
             "number"
         ),
 
-        "/nEnter the total signal cycle length in seconds:",
+        "\nEnter the total signal cycle length in seconds:",
         TextBox(
             "cycle_length",
             state.current_cycle_length,
@@ -264,6 +249,11 @@ def traffic_input(state: State) -> Page:
 assert_equal(isinstance(traffic_input(State()), Page), True)
 assert_equal(isinstance(traffic_input(State(current_intersection_name="Main Street")), Page), True)
 assert_equal(isinstance(traffic_input(State(current_north_south_volume=120)), Page), True)
+
+state = State()
+page = save_intersection(state, "Main Street")
+assert_equal(state.current_intersection_name, "Main Street")
+assert_equal(isinstance(page, Page), True)
 
 @route
 def calculate_timings(
@@ -328,12 +318,6 @@ def calculate_timings(
     
     return results(state)
 
-state = State()
-page = calculate_timings(state, 60, 40, 100.0)
-assert_equal(state.current_north_south_percentage, 60.0)
-assert_equal(state.current_east_west_green, 40.0)
-assert_equal(isinstance(page, Page), True)
-
 @route
 def results(state: State) -> Page:
     """
@@ -353,19 +337,21 @@ def results(state: State) -> Page:
         
         "Intersection: " + state.current_intersection_name,
         
-        "/nNorth/South Volume: " + str(state.current_north_south_volume),
+        "\nNorth/South Volume: " + str(state.current_north_south_volume),
         
-        "/nEast/West Volume: " + str(state.current_east_west_volume),
+        "\nEast/West Volume: " + str(state.current_east_west_volume),
         
-        "/nCycle Length: " + str(state.current_cycle_length) + " seconds",
+        "\nCycle Length: " + str(state.current_cycle_length) + " seconds",
         
-        "/nNorth/South Traffic: " + str(state.current_north_south_percentage) + "%",
+        "\nNorth/South Traffic: " + str(state.current_north_south_percentage) + "%",
         
-        "/nEast/West Traffic: " + str(state.current_east_west_percentage) + "%",
+        "\nEast/West Traffic: " + str(state.current_east_west_percentage) + "%",
         
-        "/nEstimated North/South Green Time: " + str(state.current_north_south_green) + " seconds",
+        "\nEstimated North/South Green Time: " + str(state.current_north_south_green) + " seconds",
         
-        "/nEstimated East/West Green Time: " + str(state.current_east_west_green) + " seconds",
+        "\nEstimated East/West Green Time: " + str(state.current_east_west_green) + " seconds",
+        
+        LineBreak(),
         
         Button("Edit Traffic Information", "traffic_input"),
 
@@ -383,6 +369,12 @@ assert_equal(isinstance(results(State()), Page), True)
 assert_equal(isinstance(results(State(current_intersection_name="Main Street")), Page), True)
 assert_equal(isinstance(results(State(current_north_south_green=30.0, current_east_west_green=70.0)), Page), True)
 
+state = State()
+page = calculate_timings(state, 60, 40, 100.0)
+assert_equal(state.current_north_south_percentage, 60.0)
+assert_equal(state.current_east_west_green, 40.0)
+assert_equal(isinstance(page, Page), True)
+
 @route
 def save_scenario(state:State)->Page:
     """
@@ -399,7 +391,6 @@ def save_scenario(state:State)->Page:
     """
     scenario = Scenario(
         state.current_intersection_name,
-        state.selected_pattern,
         state.current_north_south_volume,
         state.current_east_west_volume,
         state.current_cycle_length,
@@ -476,7 +467,7 @@ def saved_scenarios(state:State)->Page:
 
 assert_equal(isinstance(saved_scenarios(State()), Page), True)
 state = State()
-state.saved_scenarios.append(Scenario("Main Street", "Two movement groups", 60, 40, 100.0, 60.0, 40.0, 60.0, 40.0))
+state.saved_scenarios.append(Scenario("Main Street", 60, 40, 100.0, 60.0, 40.0, 60.0, 40.0))
 assert_equal(isinstance(saved_scenarios(state), Page), True)
 assert_equal(len(state.saved_scenarios), 1)
 
@@ -565,8 +556,7 @@ def display_graph(state: State) -> Page:
 assert_equal(isinstance(display_graph(State()), Page), True)
 
 state = State()
-state.saved_scenarios.append(Scenario("Main Street", "Two movement groups",
-                                     60, 40, 100.0, 60.0, 40.0, 60.0, 40.0))
+state.saved_scenarios.append(Scenario("Main Street", 60, 40, 100.0, 60.0, 40.0, 60.0, 40.0))
 assert_equal(isinstance(display_graph(state), Page), True)
 assert_equal(len(state.saved_scenarios), 1)
 
